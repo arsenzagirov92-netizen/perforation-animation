@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Узел ротационной перфорации и резки поролона</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0a0a14; overflow: hidden; color: #e0e0e0; }
+        #canvas-container { width: 100vw; height: 100vh; position: relative; }
+        #info-panel {
+            position: absolute; top: 20px; right: 20px; width: 300px;
+            background: rgba(10, 15, 30, 0.95); border: 1px solid #2a4060;
+            border-radius: 12px; padding: 20px; max-height: calc(100vh - 40px);
+            overflow-y: auto; z-index: 100;
+        }
+        .panel-title { font-size: 18px; font-weight: 600; margin-bottom: 16px; color: #fff; }
+        .status-bar {
+            background: rgba(74, 158, 255, 0.1); border: 1px solid rgba(74, 158, 255, 0.3);
+            border-radius: 8px; padding: 12px; margin-bottom: 16px;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+        }
+        .status-item { display: flex; flex-direction: column; gap: 2px; }
+        .status-label { font-size: 11px; color: #888; text-transform: uppercase; }
+        .status-value { font-size: 18px; font-weight: 600; color: #4a9eff; }
+        .section { margin-bottom: 16px; }
+        .section-title {
+            font-size: 12px; font-weight: 500; color: #888;
+            text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;
+            padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .toggle-group { display: flex; flex-direction: column; gap: 4px; }
+        .toggle-item {
+            display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+            background: rgba(255,255,255,0.03); border-radius: 6px; cursor: pointer;
+        }
+        .toggle-item:hover { background: rgba(255,255,255,0.08); }
+        .toggle-item.active { background: rgba(74, 158, 255, 0.15); }
+        .toggle-checkbox {
+            width: 18px; height: 18px; border: 2px solid #4a9eff; border-radius: 4px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .toggle-item.active .toggle-checkbox { background: #4a9eff; }
+        .toggle-checkbox::after { content: '✓'; color: #fff; font-size: 12px; opacity: 0; }
+        .toggle-item.active .toggle-checkbox::after { opacity: 1; }
+        .toggle-label { font-size: 13px; flex: 1; }
+        .slider-group { margin-bottom: 12px; }
+        .slider-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .slider-label { font-size: 13px; color: #ccc; }
+        .slider-value { font-size: 13px; font-weight: 500; color: #4a9eff; }
+        input[type="range"] {
+            width: 100%; height: 6px; -webkit-appearance: none;
+            background: rgba(255,255,255,0.1); border-radius: 3px; outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 18px; height: 18px;
+            background: #4a9eff; border-radius: 50%; cursor: pointer;
+            box-shadow: 0 2px 8px rgba(74, 158, 255, 0.4);
+        }
+        .animation-toggle {
+            display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+            background: rgba(74, 158, 255, 0.1); border-radius: 6px; margin-bottom: 12px; cursor: pointer;
+        }
+        .animation-toggle:hover { background: rgba(74, 158, 255, 0.2); }
+        .animation-toggle.active { background: rgba(74, 158, 255, 0.25); }
+        .animation-switch {
+            width: 44px; height: 24px; background: rgba(255,255,255,0.1);
+            border-radius: 12px; position: relative; transition: all 0.3s;
+        }
+        .animation-toggle.active .animation-switch { background: #4a9eff; }
+        .animation-switch::after {
+            content: ''; position: absolute; width: 18px; height: 18px;
+            background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: all 0.3s;
+        }
+        .animation-toggle.active .animation-switch::after { left: 23px; }
+        .animation-label { font-size: 13px; }
+        .radio-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .radio-item {
+            display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+            background: rgba(255,255,255,0.03); border-radius: 6px; cursor: pointer; font-size: 13px;
+        }
+        .radio-item:hover { background: rgba(255,255,255,0.08); }
+        .radio-item.active { background: rgba(74, 158, 255, 0.2); border: 1px solid rgba(74, 158, 255, 0.4); }
+        .radio-circle { width: 16px; height: 16px; border: 2px solid #666; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .radio-item.active .radio-circle { border-color: #4a9eff; }
+        .radio-circle::after { content: ''; width: 8px; height: 8px; background: #4a9eff; border-radius: 50%; opacity: 0; }
+        .radio-item.active .radio-circle::after { opacity: 1; }
+        .btn {
+            width: 100%; padding: 10px 16px; background: rgba(74, 158, 255, 0.15);
+            border: 1px solid rgba(74, 158, 255, 0.3); border-radius: 6px;
+            color: #4a9eff; font-size: 13px; font-weight: 500; cursor: pointer; margin-bottom: 8px;
+        }
+        .btn:hover { background: rgba(74, 158, 255, 0.25); }
+        .btn-secondary { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.2); color: #aaa; }
+        .btn-secondary:hover { background: rgba(255,255,255,0.1); color: #ccc; }
+        #view-indicator {
+            position: absolute; bottom: 20px; left: 20px;
+            background: rgba(10, 15, 30, 0.9); padding: 10px 16px;
+            border-radius: 8px; border: 1px solid #2a4060; font-size: 13px; z-index: 100;
+        }
+        #view-indicator span { color: #4a9eff; font-weight: 500; }
+        .label {
+            background: rgba(10, 15, 30, 0.9); padding: 6px 12px; border-radius: 4px;
+            font-size: 12px; color: #ccc; border: 1px solid rgba(74, 158, 255, 0.4); white-space: nowrap;
+        }
+        .label-highlight { color: #4a9eff; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="view-indicator">Вид: <span>Изометрия</span></div>
+    <div id="info-panel">
+        <div class="panel-title">Узел перфорации и резки</div>
+        <div class="status-bar">
+            <div class="status-item"><span class="status-label">Зазор</span><span class="status-value" id="gap-display">173.5 мм</span></div>
+            <div class="status-item"><span class="status-label">Скорость</span><span class="status-value" id="speed-display">0 об/мин</span></div>
+        </div>
+        <div class="section">
+            <div class="section-title">Компоненты</div>
+            <div class="toggle-group">
+                <div class="toggle-item active" data-component="topShaft"><div class="toggle-checkbox"></div><span class="toggle-label">Верхний вал</span></div>
+                <div class="toggle-item active" data-component="perfKnives"><div class="toggle-checkbox"></div><span class="toggle-label">Ножи перфорации</span></div>
+                <div class="toggle-item active" data-component="ringKnives"><div class="toggle-checkbox"></div><span class="toggle-label">Кольцевые ножи</span></div>
+                <div class="toggle-item active" data-component="bottomShaft"><div class="toggle-checkbox"></div><span class="toggle-label">Нижний вал</span></div>
+
+                <div class="toggle-item active" data-component="adjustment"><div class="toggle-checkbox"></div><span class="toggle-label">Механизм</span></div>
+                <div class="toggle-item active" data-component="foam"><div class="toggle-checkbox"></div><span class="toggle-label">Поролон</span></div>
+                <div class="toggle-item active" data-component="labels"><div class="toggle-checkbox"></div><span class="toggle-label">Подписи</span></div>
+            </div>
+        </div>
+        <div class="section">
+            <div class="section-title">Анимация</div>
+            <div class="animation-toggle" id="rotation-toggle"><div class="animation-switch"></div><span class="animation-label">Вращение</span></div>
+            <div class="slider-group">
+                <div class="slider-header"><span class="slider-label">Скорость</span><span class="slider-value" id="speed-val">50</span></div>
+                <input type="range" id="speed-slider" min="0" max="100" value="50">
+            </div>
+            <div class="slider-group">
+                <div class="slider-header"><span class="slider-label">Зазор</span><span class="slider-value" id="gap-val">173.5</span></div>
+                <input type="range" id="gap-slider" min="168" max="180" value="173.5" step="0.5">
+            </div>
+        </div>
+        <div class="section">
+            <div class="section-title">Вид</div>
+            <div class="radio-group">
+                <div class="radio-item" data-view="side"><div class="radio-circle"></div><span>Сбоку</span></div>
+                <div class="radio-item" data-view="front"><div class="radio-circle"></div><span>Спереди</span></div>
+                <div class="radio-item" data-view="top"><div class="radio-circle"></div><span>Сверху</span></div>
+                <div class="radio-item active" data-view="iso"><div class="radio-circle"></div><span>Изометрия</span></div>
+            </div>
+        </div>
+        <div class="section">
+            <div class="section-title">Действия</div>
+            <button class="btn btn-secondary" id="reset-btn">Сброс камеры</button>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        const SCALE = 0.3;
+        const SHAFT_D = 178;
+        const SHAFT_L = 1600;
+        const RING_D = 188;
+        const PULLEY_D = 70;
+        const ECC = 3.5;
+        const FOAM_W = 1500;
+        const FOAM_T = 3;
+        const CENTER_D = 173.5;
+
+        let scene, camera, renderer, labelRenderer, controls;
+        let comps = {};
+        let anim = { on: false, speed: 50, gap: CENTER_D };
+        let clock = new THREE.Clock();
+        let topShaftGroup;
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0a14);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+            const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+            sun.position.set(100, 200, 100);
+            sun.castShadow = true;
+            scene.add(sun);
+
+            camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 1, 5000);
+            camera.position.set(150, 100, 150);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(innerWidth, innerHeight);
+            renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            labelRenderer = new CSS2DRenderer();
+            labelRenderer.setSize(innerWidth, innerHeight);
+            labelRenderer.domElement.style.position = 'absolute';
+            labelRenderer.domElement.style.top = '0';
+            labelRenderer.domElement.style.pointerEvents = 'none';
+            document.getElementById('canvas-container').appendChild(labelRenderer.domElement);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.target.set(0, CENTER_D * SCALE / 2, 0);
+
+            buildScene();
+            setupUI();
+            animate();
+        }
+
+        function m(color, metal = 0.5, rough = 0.5) {
+            return new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough });
+        }
+
+        function createShaft(d, l, color, metal, rough) {
+            const g = new THREE.Group();
+            const r = d / 2 * SCALE;
+            const geo = new THREE.CylinderGeometry(r, r, l * SCALE, 32);
+            const mesh = new THREE.Mesh(geo, m(color, metal, rough));
+            mesh.rotation.z = Math.PI / 2;
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            g.add(mesh);
+            return g;
+        }
+
+        function createPerfKnifeSegment(len) {
+            const g = new THREE.Group();
+            const l = len * SCALE;
+            const h = 4.5 * SCALE;
+            const base = new THREE.Mesh(new THREE.BoxGeometry(l, h * 0.3, h), m(0x202020, 0.3, 0.7));
+            base.castShadow = true;
+            g.add(base);
+            const teeth = new THREE.Group();
+            const pitch = 5 * SCALE;
+            const count = Math.floor(l / pitch);
+            for (let i = 0; i < count; i++) {
+                const tooth = new THREE.Mesh(new THREE.ConeGeometry(h * 0.4, h * 0.7, 4), m(0x202020, 0.3, 0.7));
+                tooth.rotation.z = -Math.PI / 2;
+                tooth.position.x = -l / 2 + pitch / 2 + i * pitch;
+                tooth.position.y = -h * 0.15;
+                tooth.castShadow = true;
+                teeth.add(tooth);
+            }
+            g.add(teeth);
+            return g;
+        }
+
+        function createRingKnife() {
+            const g = new THREE.Group();
+            const r = RING_D / 2 * SCALE;
+            const tube = 2.5 * SCALE;
+            const torus = new THREE.Mesh(new THREE.TorusGeometry(r - tube, tube, 8, 32), m(0x202020, 0.3, 0.7));
+            torus.rotation.y = Math.PI / 2;
+            torus.castShadow = true;
+            g.add(torus);
+            return g;
+        }
+
+        function createPulley() {
+            const g = new THREE.Group();
+            const r = PULLEY_D / 2 * SCALE;
+            const w = 40 * SCALE;
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 24), m(0x808890, 0.8, 0.3));
+            body.rotation.z = Math.PI / 2;
+            body.castShadow = true;
+            g.add(body);
+            const f1 = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.2, r * 1.2, w * 0.1, 24), m(0x808890, 0.8, 0.3));
+            f1.rotation.z = Math.PI / 2;
+            f1.position.x = -w / 2;
+            g.add(f1);
+            const f2 = f1.clone();
+            f2.position.x = w / 2;
+            g.add(f2);
+            return g;
+        }
+
+        function createEccentric() {
+            const g = new THREE.Group();
+            const r = 35 * SCALE;
+            const inner = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 20 * SCALE, 24), m(0x707880, 0.8, 0.3));
+            inner.rotation.z = Math.PI / 2;
+            inner.castShadow = true;
+            g.add(inner);
+            const hole = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r * 0.7, 25 * SCALE, 16), m(0x1a1a2a, 0.1, 0.9));
+            hole.rotation.z = Math.PI / 2;
+            hole.position.x = ECC * SCALE;
+            g.add(hole);
+            return g;
+        }
+
+        function createHousing() {
+            const g = new THREE.Group();
+            const s = 90 * SCALE;
+            const body = new THREE.Mesh(new THREE.BoxGeometry(50 * SCALE, s, s), m(0x505560, 0.7, 0.4));
+            body.castShadow = true;
+            body.receiveShadow = true;
+            g.add(body);
+            return g;
+        }
+
+        function createFoam() {
+            const g = new THREE.Group();
+            const geo = new THREE.BoxGeometry(FOAM_W * SCALE, FOAM_T * SCALE, 2500 * SCALE);
+            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffdd66, transparent: true, opacity: 0.6, roughness: 1 }));
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            g.add(mesh);
+
+            const lineMat = new THREE.LineBasicMaterial({ color: 0xff6600 });
+            for (let x of [375, 750, 1125]) {
+                const points = [new THREE.Vector3(x * SCALE - FOAM_W * SCALE / 2, FOAM_T * SCALE / 2, -1250 * SCALE), new THREE.Vector3(x * SCALE - FOAM_W * SCALE / 2, FOAM_T * SCALE / 2, 1250 * SCALE)];
+                const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), lineMat);
+                g.add(line);
+            }
+
+            const perfMat = new THREE.LineDashedMaterial({ color: 0xff4400, dashSize: 15 * SCALE, gapSize: 15 * SCALE });
+            for (let z = -1250; z < 1250; z += 560) {
+                const points = [new THREE.Vector3(-FOAM_W * SCALE / 2, FOAM_T * SCALE / 2 + 1, z * SCALE), new THREE.Vector3(FOAM_W * SCALE / 2, FOAM_T * SCALE / 2 + 1, z * SCALE)];
+                const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), perfMat);
+                line.computeLineDistances();
+                g.add(line);
+            }
+            return g;
+        }
+
+        function createLabel(text, pos) {
+            const div = document.createElement('div');
+            div.className = 'label';
+            div.innerHTML = text;
+            const l = new CSS2DObject(div);
+            l.position.set(...pos);
+            return l;
+        }
+
+        function buildScene() {
+            comps.topShaft = createShaft(SHAFT_D, SHAFT_L, 0xe07070, 0.7, 0.4);
+            comps.topShaft.position.y = CENTER_D * SCALE;
+            scene.add(comps.topShaft);
+
+            comps.perfKnives = new THREE.Group();
+            const segLen = 370;
+            const centers = [-555, -185, 185, 555];
+            for (const cx of centers) {
+                const seg = createPerfKnifeSegment(segLen);
+                seg.position.x = cx * SCALE;
+                seg.position.y = SHAFT_D / 2 * SCALE + 2 * SCALE;
+                comps.perfKnives.add(seg);
+            }
+            comps.perfKnives.position.y = CENTER_D * SCALE;
+            scene.add(comps.perfKnives);
+
+            comps.ringKnives = new THREE.Group();
+            const ringPositions = [-740, -370, 0, 370, 740];
+            for (const x of ringPositions) {
+                const k = createRingKnife();
+                k.position.x = x * SCALE;
+                k.position.y = 0;
+                comps.ringKnives.add(k);
+            }
+            comps.ringKnives.position.y = CENTER_D * SCALE;
+            scene.add(comps.ringKnives);
+
+            comps.bottomShaft = createShaft(SHAFT_D, SHAFT_L, 0xe07070, 0.7, 0.4);
+            scene.add(comps.bottomShaft);
+
+            comps.topShaft.add(createPulley());
+            comps.topShaft.children[comps.topShaft.children.length - 1].position.x = SHAFT_L / 2 * SCALE;
+            comps.topShaft.add(createPulley());
+            comps.topShaft.children[comps.topShaft.children.length - 1].position.x = -SHAFT_L / 2 * SCALE;
+
+            comps.bottomShaft.add(createPulley());
+            comps.bottomShaft.children[comps.bottomShaft.children.length - 1].position.x = SHAFT_L / 2 * SCALE;
+            comps.bottomShaft.add(createPulley());
+            comps.bottomShaft.children[comps.bottomShaft.children.length - 1].position.x = -SHAFT_L / 2 * SCALE;
+
+            comps.adjustment = new THREE.Group();
+            const adjX = SHAFT_L * SCALE / 2 + 20 * SCALE;
+            for (let side of [-1, 1]) {
+                const h = createHousing();
+                h.position.x = side * adjX;
+                h.position.y = CENTER_D * SCALE / 2;
+                h.position.z = 0;
+                h.rotation.y = -side * Math.PI / 2;
+                comps.adjustment.add(h);
+                const e = createEccentric();
+                e.position.x = side * adjX;
+                e.position.y = CENTER_D * SCALE / 2;
+                e.position.z = 0;
+                e.rotation.y = -side * Math.PI / 2;
+                comps.adjustment.add(e);
+            }
+            scene.add(comps.adjustment);
+
+            comps.foam = createFoam();
+            comps.foam.position.y = CENTER_D * SCALE / 2;
+            comps.foam.position.z = 0;
+            scene.add(comps.foam);
+
+            comps.labels = new THREE.Group();
+            comps.labels.add(createLabel('<span class="label-highlight">Верхний вал</span><br>D=178мм', [0, CENTER_D * SCALE + 20, SHAFT_L * SCALE / 2 + 30]));
+            comps.labels.add(createLabel('<span class="label-highlight">Ножи перфорации</span><br>4 шт × 370мм', [0, CENTER_D * SCALE + 15, SHAFT_L * SCALE / 3]));
+            comps.labels.add(createLabel('<span class="label-highlight">Кольцевые ножи</span><br>5 шт D=188мм', [0, CENTER_D * SCALE + 40, SHAFT_L * SCALE / 4]));
+            comps.labels.add(createLabel('<span class="label-highlight">Нижний вал</span><br>D=178мм', [0, -10, SHAFT_L * SCALE / 2 + 30]));
+            comps.labels.add(createLabel('<span class="label-highlight">Поролон</span><br>1500×3мм', [0, -CENTER_D * SCALE / 2 - 10, SHAFT_L * SCALE / 2 + 30]));
+            comps.labels.add(createLabel('<span class="label-highlight">Шкив</span><br>D=70мм', [0, SHAFT_D / 2 * SCALE - 10, -SHAFT_L * SCALE / 2 - 40]));
+            comps.labels.add(createLabel('<span class="label-highlight">Эксцентрик</span><br>е=3.5мм', [SHAFT_L * SCALE / 2 + 40, CENTER_D * SCALE / 2, 0]));
+            scene.add(comps.labels);
+
+            const grid = new THREE.GridHelper(1000, 20, 0x222244, 0x181830);
+            grid.position.y = -CENTER_D * SCALE - 50;
+            comps.grid = grid;
+            scene.add(grid);
+        }
+
+        function setupUI() {
+            document.querySelectorAll('.toggle-item[data-component]').forEach(item => {
+                item.addEventListener('click', () => {
+                    item.classList.toggle('active');
+                    const name = item.dataset.component;
+                    if (comps[name]) comps[name].visible = item.classList.contains('active');
+                });
+            });
+
+            document.getElementById('rotation-toggle').addEventListener('click', function() {
+                this.classList.toggle('active');
+                anim.on = this.classList.contains('active');
+            });
+
+            document.getElementById('speed-slider').addEventListener('input', function() {
+                anim.speed = parseInt(this.value);
+                document.getElementById('speed-val').textContent = this.value;
+                document.getElementById('speed-display').textContent = this.value + ' об/мин';
+            });
+
+            document.getElementById('gap-slider').addEventListener('input', function() {
+                anim.gap = parseFloat(this.value);
+                document.getElementById('gap-val').textContent = this.value;
+                document.getElementById('gap-display').textContent = this.value + ' мм';
+                comps.topShaft.position.y = anim.gap * SCALE;
+                comps.perfKnives.position.y = anim.gap * SCALE;
+                comps.ringKnives.position.y = anim.gap * SCALE;
+                comps.foam.position.y = -anim.gap * SCALE / 2;
+            });
+
+            const views = {
+                side: [0, CENTER_D * SCALE / 2, 200],
+                front: [200, CENTER_D * SCALE / 2, 0],
+                top: [0, 200, CENTER_D * SCALE / 2],
+                iso: [150, 100, 150]
+            };
+
+            document.querySelectorAll('.radio-item[data-view]').forEach(item => {
+                item.addEventListener('click', () => {
+                    document.querySelectorAll('.radio-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    const v = views[item.dataset.view];
+                    camera.position.set(...v);
+                    controls.target.set(0, CENTER_D * SCALE / 2, 0);
+                    document.querySelector('#view-indicator span').textContent = item.querySelector('span').textContent;
+                });
+            });
+
+            document.getElementById('reset-btn').addEventListener('click', () => {
+                document.querySelector('.radio-item[data-view="iso"]').click();
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = innerWidth / innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(innerWidth, innerHeight);
+                labelRenderer.setSize(innerWidth, innerHeight);
+            });
+
+            window.addEventListener('keydown', e => {
+                const map = { '1': 'side', '2': 'front', '3': 'top', '4': 'iso' };
+                if (map[e.key]) document.querySelector(`.radio-item[data-view="${map[e.key]}"]`)?.click();
+                if (e.code === 'Space') { e.preventDefault(); document.getElementById('rotation-toggle').click(); }
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            if (anim.on) {
+                const speed = (anim.speed / 60) * Math.PI * 2 * delta * 0.5;
+                if (comps.topShaft) comps.topShaft.rotation.x += speed;
+                if (comps.perfKnives) comps.perfKnives.rotation.x += speed;
+                if (comps.ringKnives) comps.ringKnives.rotation.x += speed;
+                if (comps.bottomShaft) comps.bottomShaft.rotation.x -= speed;
+            }
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+
+        init();
+    </script>
+</body>
+</html>
