@@ -121,7 +121,6 @@
             <div class="toggle-group">
                 <div class="toggle-item active" data-component="topShaft"><div class="toggle-checkbox"></div><span class="toggle-label">Верхний вал</span></div>
                 <div class="toggle-item active" data-component="perfKnives"><div class="toggle-checkbox"></div><span class="toggle-label">Ножи перфорации</span></div>
-                <div class="toggle-item active" data-component="ringKnives"><div class="toggle-checkbox"></div><span class="toggle-label">Кольцевые ножи</span></div>
                 <div class="toggle-item active" data-component="bottomShaft"><div class="toggle-checkbox"></div><span class="toggle-label">Нижний вал</span></div>
 
                 <div class="toggle-item active" data-component="adjustment"><div class="toggle-checkbox"></div><span class="toggle-label">Механизм</span></div>
@@ -356,17 +355,6 @@
             comps.perfKnives.position.y = CENTER_D * SCALE;
             scene.add(comps.perfKnives);
 
-            comps.ringKnives = new THREE.Group();
-            const ringPositions = [-740, -370, 0, 370, 740];
-            for (const x of ringPositions) {
-                const k = createRingKnife();
-                k.position.x = x * SCALE;
-                k.position.y = 0;
-                comps.ringKnives.add(k);
-            }
-            comps.ringKnives.position.y = CENTER_D * SCALE;
-            scene.add(comps.ringKnives);
-
             comps.bottomShaft = createShaft(SHAFT_D, SHAFT_L, 0xe07070, 0.7, 0.4);
             scene.add(comps.bottomShaft);
 
@@ -406,7 +394,6 @@
             comps.labels = new THREE.Group();
             comps.labels.add(createLabel('<span class="label-highlight">Верхний вал</span><br>D=178мм', [0, CENTER_D * SCALE + 20, SHAFT_L * SCALE / 2 + 30]));
             comps.labels.add(createLabel('<span class="label-highlight">Ножи перфорации</span><br>4 шт × 370мм', [0, CENTER_D * SCALE + 15, SHAFT_L * SCALE / 3]));
-            comps.labels.add(createLabel('<span class="label-highlight">Кольцевые ножи</span><br>5 шт D=188мм', [0, CENTER_D * SCALE + 40, SHAFT_L * SCALE / 4]));
             comps.labels.add(createLabel('<span class="label-highlight">Нижний вал</span><br>D=178мм', [0, -10, SHAFT_L * SCALE / 2 + 30]));
             comps.labels.add(createLabel('<span class="label-highlight">Поролон</span><br>1500×3мм', [0, -CENTER_D * SCALE / 2 - 10, SHAFT_L * SCALE / 2 + 30]));
             comps.labels.add(createLabel('<span class="label-highlight">Шкив</span><br>D=70мм', [0, SHAFT_D / 2 * SCALE - 10, -SHAFT_L * SCALE / 2 - 40]));
